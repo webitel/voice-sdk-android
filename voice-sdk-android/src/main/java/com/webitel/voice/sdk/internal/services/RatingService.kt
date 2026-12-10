@@ -15,14 +15,18 @@ internal class RatingService(
 
 
     override suspend fun checkRatable(meetingId: String): Boolean {
-        val meeting = http.send("getMeeting") { api.getMeeting(authManager.portalJwt(), meetingId) }
+        val meeting = authManager.withAccessToken { token ->
+            http.send("getMeeting") { api.getMeeting(token, meetingId) }
+        }
         return meeting?.allowSatisfaction ?: false
     }
 
 
     override suspend fun submitRating(meetingId: String, satisfaction: String) {
-        http.send("submitSatisfaction") {
-            api.submitSatisfaction(authManager.portalJwt(), meetingId, SatisfactionRequest(satisfaction))
+        authManager.withAccessToken { token ->
+            http.send("submitSatisfaction") {
+                api.submitSatisfaction(token, meetingId, SatisfactionRequest(satisfaction))
+            }
         }
     }
 }

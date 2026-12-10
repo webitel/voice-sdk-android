@@ -85,11 +85,11 @@ internal class SipEndpointConfigurator(
         accountConfig.idUri = config.getIdUri()
 
         accountConfig.sipConfig.proxies.clear()
-        accountConfig.sipConfig.proxies.add(config.proxyUri())
+        config.proxyUris().forEach { accountConfig.sipConfig.proxies.add(it) }
 
-        accountConfig.regConfig.registrarUri = config.proxyUri()
+        accountConfig.regConfig.registrarUri = config.registrarUri()
         accountConfig.regConfig.registerOnAdd = false
-        accountConfig.regConfig.proxyUse = 1
+        accountConfig.regConfig.proxyUse = 3
 
         accountConfig.natConfig.mediaStunUse = settings.natMediaStunUse.value
         accountConfig.natConfig.sipStunUse = settings.natSipStunUse.value
@@ -256,6 +256,9 @@ internal class SipEndpointConfigurator(
         const val MAX_SIP_CALLS = 4L
 
         fun parseTransport(proxy: String): TransportUse? {
+            // SIPS is always carried over TLS, whatever `;transport=` says.
+            if (proxy.startsWith("sips:", ignoreCase = true)) return TransportUse.TLS
+
             val transport = Regex("""transport=([a-zA-Z]+)""")
                 .find(proxy)
                 ?.groupValues

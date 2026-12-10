@@ -13,6 +13,13 @@ package com.webitel.voice.sdk
  * @property phoneNumber The phone number of the End-User.
  * @property phoneNumberVerified A boolean indicating whether the End-User's phone number has been verified.
  * @property locale The locale of the End-User, typically represented as a BCP47 language tag.
+ * @property givenName Given (first) name of the End-User.
+ * @property middleName Middle name of the End-User.
+ * @property familyName Family (last) name of the End-User.
+ * @property birthdate Birthdate of the End-User (ISO 8601: YYYY-MM-DD).
+ * @property gender Gender of the End-User (free text, e.g. "male", "female", "other").
+ * @property zoneinfo Time zone of the End-User (e.g. "Europe/Kyiv").
+ * @property metadata Additional custom metadata associated with this identity.
  */
 class User private constructor(builder: Builder) {
 
@@ -24,6 +31,13 @@ class User private constructor(builder: Builder) {
     val phoneNumber: String
     val phoneNumberVerified: Boolean
     var locale: String
+    val givenName: String?
+    val middleName: String?
+    val familyName: String?
+    val birthdate: String?
+    val gender: String?
+    val zoneinfo: String?
+    val metadata: Map<String, String?>?
 
     init {
         iss = builder.iss
@@ -34,6 +48,13 @@ class User private constructor(builder: Builder) {
         phoneNumber = builder.phoneNumber
         phoneNumberVerified = builder.phoneNumberVerified
         locale = builder.locale
+        givenName = builder.givenName
+        middleName = builder.middleName
+        familyName = builder.familyName
+        birthdate = builder.birthdate
+        gender = builder.gender
+        zoneinfo = builder.zoneinfo
+        metadata = builder.metadata
     }
 
 
@@ -77,6 +98,21 @@ class User private constructor(builder: Builder) {
         var locale: String = ""
             private set
 
+        var givenName: String? = null
+            private set
+        var middleName: String? = null
+            private set
+        var familyName: String? = null
+            private set
+        var birthdate: String? = null
+            private set
+        var gender: String? = null
+            private set
+        var zoneinfo: String? = null
+            private set
+        var metadata: Map<String, String?>? = null
+            private set
+
 
         /**
          * Sets the email of the End-User.
@@ -116,6 +152,34 @@ class User private constructor(builder: Builder) {
          * @return The Builder instance to allow for chaining.
          */
         fun locale(value: String) = apply { this.locale = value }
+
+
+        /** Sets the given (first) name of the End-User. */
+        fun givenName(value: String) = apply { this.givenName = value }
+
+
+        /** Sets the middle name of the End-User. */
+        fun middleName(value: String) = apply { this.middleName = value }
+
+
+        /** Sets the family (last) name of the End-User. */
+        fun familyName(value: String) = apply { this.familyName = value }
+
+
+        /** Sets the birthdate of the End-User (ISO 8601: YYYY-MM-DD). */
+        fun birthdate(value: String) = apply { this.birthdate = value }
+
+
+        /** Sets the gender of the End-User (free text, e.g. "male", "female", "other"). */
+        fun gender(value: String) = apply { this.gender = value }
+
+
+        /** Sets the time zone of the End-User (e.g. "Europe/Kyiv"). */
+        fun zoneinfo(value: String) = apply { this.zoneinfo = value }
+
+
+        /** Sets additional custom metadata associated with this identity. */
+        fun metadata(value: Map<String, String?>) = apply { this.metadata = value }
 
 
         /**

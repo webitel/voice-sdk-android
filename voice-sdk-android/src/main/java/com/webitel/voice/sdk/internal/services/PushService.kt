@@ -2,7 +2,8 @@ package com.webitel.voice.sdk.internal.services
 
 import com.webitel.voice.sdk.internal.network.HttpClient
 import com.webitel.voice.sdk.internal.network.PushApi
-import com.webitel.voice.sdk.internal.network.dto.PushSubscriptionRequest
+import com.webitel.voice.sdk.internal.network.dto.DeviceRegistrationRequest
+import com.webitel.voice.sdk.internal.network.dto.VoipTokens
 
 
 /** Push flows that need the current access token from [AuthManager]. All methods throw `CallError`. */
@@ -14,28 +15,26 @@ internal class PushService(
 
 
     suspend fun confirmPush(callId: String) {
-        val token = authManager.currentAccessToken()
-        http.send("confirmPush") { api.confirmPush(token, callId.lowercase()) }
+        authManager.withAccessToken { token ->
+            http.send("confirmPush") { api.confirmPush(token, callId.lowercase()) }
+        }
     }
 
 
     suspend fun registerPushToken(fcmToken: String) {
-        val token = authManager.currentAccessToken()
-        http.send("subscribePush") {
-            api.subscribe(token, PushSubscriptionRequest(pnType = PN_TYPE_FCM, pnRpid = fcmToken))
+        authManager.withAccessToken { token ->
+            http.send("registerDevice") {
+                api.registerDevice(token, DeviceRegistrationRequest(VoipTokens(fcm = fcmToken)))
+            }
         }
     }
 
 
-    suspend fun unregisterPushToken() {
-        val token = authManager.currentAccessToken()
-        http.send("unsubscribePush") {
-            api.subscribe(token, PushSubscriptionRequest(pnType = "", pnRpid = null))
+    suspend fun unregisterPushToken(fcmToken: String) {
+        authManager.withAccessToken { token ->
+            http.send("unregisterDevice") {
+                api.unregisterDevice(token, DeviceRegistrationRequest(VoipTokens(fcm = fcmToken)))
+            }
         }
-    }
-
-
-    private companion object {
-        const val PN_TYPE_FCM = "fcm"
     }
 }

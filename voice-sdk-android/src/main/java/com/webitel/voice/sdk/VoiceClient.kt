@@ -69,7 +69,7 @@ interface VoiceClient {
 
 
     /**
-     * Subscribes this device to incoming call pushes with its FCM registration token.
+     * Registers this device's FCM registration token for incoming call pushes.
      * Call it after authentication is available and whenever FCM issues a new token
      * (`FirebaseMessagingService.onNewToken`).
      *
@@ -79,11 +79,12 @@ interface VoiceClient {
 
 
     /**
-     * Unsubscribes this device from incoming call pushes, e.g. on logout.
+     * Unregisters the FCM token from incoming call pushes, e.g. on logout.
      *
+     * @param token the same FCM registration token that was passed to [registerPushToken].
      * @param callback invoked on a background thread with the result.
      */
-    fun unregisterPushToken(callback: (Result<Unit>) -> Unit = {})
+    fun unregisterPushToken(token: String, callback: (Result<Unit>) -> Unit = {})
 
 
     /** Replaces the network/transport settings. Applies to calls started afterwards. */
@@ -91,12 +92,16 @@ interface VoiceClient {
 
 
     /**
-     * Ends all calls and destroys the SIP stack. The client stays usable: the stack starts
-     * again with the next call.
+     * Logs out: ends all calls (with reason "Logged out"), destroys the SIP stack, closes the
+     * session on the server — which removes its push tokens, so no more incoming calls reach
+     * this device — and clears the cached access token.
      *
-     * @param onComplete invoked on a background thread once the shutdown completes.
+     * The local session is cleared even if the server request fails. The client stays usable:
+     * the next call authenticates again; call [registerPushToken] again to receive incoming calls.
+     *
+     * @param callback invoked on a background thread with the result.
      */
-    fun shutdown(onComplete: () -> Unit = {})
+    fun logout(callback: (Result<Unit>) -> Unit = {})
 
 
     /**

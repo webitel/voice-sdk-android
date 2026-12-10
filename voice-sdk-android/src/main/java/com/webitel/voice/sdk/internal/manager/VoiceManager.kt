@@ -122,21 +122,21 @@ internal class VoiceManager private constructor(
     }
 
 
-    /** [onComplete] is called on the SDK events thread. */
-    fun shutdown(onComplete: () -> Unit) {
+    /** Ends every call with [reason] and destroys the SIP stack. [onComplete] is called on the SDK events thread. */
+    fun endAllCalls(reason: CallEndReason, onComplete: () -> Unit) {
         SdkThreads.postSip {
             // Calls that never reached SIP end here; SIP calls end through DISCONNECTED.
             for (call in registry.calls) {
                 call.cancelTask()
                 if (call.sipId < 0) {
                     registry.remove(call.id)
-                    call.updateState(CallState.Disconnected(fromCode(0, "Client shut down")))
+                    call.updateState(CallState.Disconnected(reason))
                 }
             }
             sipManager.destroy()
             // Don't rely on PJSIP reporting DISCONNECTED for every call it hung up.
             for (call in registry.calls) {
-                finishSipCall(call.sipId, call, fromCode(0, "Client shut down"))
+                finishSipCall(call.sipId, call, reason)
             }
             audioRouter.reset()
             audio.reset()

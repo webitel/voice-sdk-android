@@ -21,6 +21,7 @@ import com.webitel.voice.sdk.internal.network.HttpClient
 import com.webitel.voice.sdk.internal.services.AuthManager
 import com.webitel.voice.sdk.internal.services.PushService
 import com.webitel.voice.sdk.internal.services.RatingService
+import com.webitel.voice.sdk.internal.services.SessionService
 import com.webitel.voice.sdk.internal.support.SdkLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.coroutineContext
 
 
@@ -37,7 +39,8 @@ internal class DefaultVoiceClient(
     private val voiceManager: VoiceManager,
     private val authManager: AuthManager,
     private val pushService: PushService,
-    private val ratingService: RatingService
+    private val ratingService: RatingService,
+    private val sessionService: SessionService
 ) : VoiceClient {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -96,7 +99,7 @@ internal class DefaultVoiceClient(
         SdkLogger.debug(TAG, "makeCall: ${options.type} call ${call.id}")
         call.apiTask {
             try {
-                val config = authManager.getSipConfig(options.meetingId)
+                val config = authManager.getSipConfig()
                 coroutineContext.ensureActive()
                 voiceManager.makeCallFor(call.id, config, options)
             } catch (e: CancellationException) {
@@ -151,7 +154,7 @@ internal class DefaultVoiceClient(
 
         call.apiTask(setConnecting = false) {
             try {
-                val config = authManager.getSipConfig(meetingId = null)
+                val config = authManager.getSipConfig()
                 coroutineContext.ensureActive()
                 voiceManager.registerForIncoming(config)
                 coroutineContext.ensureActive()
@@ -182,9 +185,9 @@ internal class DefaultVoiceClient(
     }
 
 
-    override fun unregisterPushToken(callback: (Result<Unit>) -> Unit) {
+    override fun unregisterPushToken(token: String, callback: (Result<Unit>) -> Unit) {
         scope.launch {
-            val result = runCatching { pushService.unregisterPushToken() }.mapError()
+            val result = runCatching { pushService.unregisterPushToken(token) }.mapError()
             callback(result)
         }
     }
@@ -192,8 +195,14 @@ internal class DefaultVoiceClient(
     // endregion
 
 
-    override fun shutdown(onComplete: () -> Unit) {
-        voiceManager.shutdown(onComplete)
+    override fun logout(callback: (Result<Unit>) -> Unit) {
+        scope.launch {
+            suspendCancellableCoroutine { continuation ->
+                voiceManager.endAllCalls(fromCode(487, "Logged out")) { continuation.resumeWith(Result.success(Unit)) }
+            }
+            val result = runCatching { sessionService.logout() }.mapError()
+            callback(result)
+        }
     }
 
 
@@ -247,7 +256,8 @@ internal class DefaultVoiceClient(
                 voiceManager = VoiceManager.shared(application, userAgent),
                 authManager = authManager,
                 pushService = PushService(authManager, http),
-                ratingService = RatingService(authManager, http)
+                ratingService = RatingService(authManager, http),
+                sessionService = SessionService(authManager, http)
             )
         }
     }

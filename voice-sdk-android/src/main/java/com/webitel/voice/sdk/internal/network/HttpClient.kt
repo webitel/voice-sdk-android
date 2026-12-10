@@ -27,8 +27,8 @@ internal class HttpClient(context: ClientContext) {
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val request = chain.request().newBuilder()
-                    .header("x-portal-device", context.deviceId)
-                    .header("x-portal-client", context.clientToken)
+                    .header("x-webitel-device", context.deviceId)
+                    .header("x-webitel-client", context.clientToken)
                     .header("User-Agent", context.userAgent)
                     .build()
                 chain.proceed(request)
